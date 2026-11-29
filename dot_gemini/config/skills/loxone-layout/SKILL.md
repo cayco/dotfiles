@@ -1,11 +1,16 @@
 ---
 name: loxone-layout
-description: Maintain clean, grid-snapped, zero-crossing, pin-sorted visual layout in Loxone Config (.Loxone projects via loxone-config MCP code_run/code_query). Activate this skill WHENEVER adding, editing, rewiring, refactoring, or cleaning up blocks or connections on any Loxone Config page so every modification leaves zero overlapping blocks/marks, zero crossing wires, and strictly sorted side-by-side inputs/outputs.
+description: Maintain clean, grid-snapped, zero-crossing, pin-sorted visual layout in Loxone Config (.Loxone projects via loxone-config MCP code_run/code_query). Activate this skill WHENEVER adding, editing, rewiring, refactoring, or cleaning up ANY Loxone automation logic, blocks, or connections (never bypass loxone-config MCP with raw sps0.LoxCC XML uploads for structural/wiring edits!) so every modification leaves zero overlapping blocks/marks, zero crossing wires, and strictly sorted side-by-side inputs/outputs.
 ---
 
 # Loxone Config Clean Layout & Zero-Crossing Standard (`loxone-layout`)
 
-Whenever you add, move, rewire, or refactor blocks on **any** Loxone Config page via the `loxone-config` MCP server (`code_run` / `code_query`), **you must enforce this layout standard before finishing** so Loxone pages never accumulate crossed wires, overlapping reference marks, or out-of-bounds blocks.
+Whenever you add, move, rewire, or refactor blocks on **any** Loxone page, **you MUST perform all structural/wiring changes through the `loxone-config` MCP server (`code_run` / `code_query`) on the `.Loxone` project and enforce this layout standard before finishing**.
+
+> **CRITICAL — Never Bypass `loxone-config` MCP With Raw `sps0.LoxCC` XML Uploads (`lox config push/upload`) for Block/Wiring Changes**:
+> - Raw `<Co ... FLG="2"/>` XML edits cannot persist `referenceMark` handles (`RX`/`RY`), causing marks to clamp to `y = 0` or overlap adjacent blocks (`mvb`), and connecting to `(0, 0)` inline `1×1` Tree bindings creates out-of-bounds `(960, 0)` marks.
+> - Worse, pushing straight to Miniserver without updating the `.Loxone` desktop file forces a subsequent **"Load from Miniserver"**, which **collapses local per-pin `InputRef` clones back onto a single shared `InputRef` across the sheet** (drawing spiderweb diagonal/backward wires across dozens of blocks) and clamps all staged `y > 16271` marks to `y = 0`.
+> - If `loxone-config` MCP (`127.0.0.1:57707`) returns `EOF` / unreachable, **STOP and ask the user to open Loxone Config with Config MCP enabled** (never silently fall back to raw XML structural edits via `lox` CLI).
 
 ---
 
