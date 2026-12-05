@@ -3,7 +3,7 @@
 	name = Krzysztof Kajkowski
 [pull]
 	rebase = true
-{{- if eq .chezmoi.hostname "Mac-Studio-187" }}
+{{- if or (eq .chezmoi.hostname "Mac-Studio-187") (eq .chezmoi.hostname "Krzysztofs-MacBook-Air") }}
 [url "https://github.com/"]
 	insteadOf = git@github.com:
 	insteadOf = ssh://git@github.com/
