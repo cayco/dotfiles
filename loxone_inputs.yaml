@@ -5,7 +5,7 @@ blueprint:
   input:
     target_entities:
       name: Trigger entities
-      description: List the entities that will be sent to the VI's on the Miniserver
+      description: List the entities that will be sent to the VIs on the Miniserver
       selector:
         entity:
           multiple: true
@@ -16,16 +16,69 @@ blueprint:
             - switch
   source_url: https://raw.githubusercontent.com/cayco/dotfiles/master/loxone_inputs.yaml
 alias: Update Loxone
-description: ''
+description: ""
 trigger:
 - platform: state
   entity_id: !input target_entities
-condition: []
+  not_to:
+  - unavailable
+  - unknown
+condition:
+- condition: template
+  value_template: >-
+    {% if trigger.from_state is none or trigger.to_state is none or trigger.from_state.state == trigger.to_state.state %}
+      false
+    {% else %}
+      {% set obj = trigger.entity_id.split(".")[1] %}
+      {% set faikin_pairs = {
+        "faikin_gabinet_lifetime_cooling_energy": ("sensor.faikin_gabinet_lifetime_cooling_energy", "sensor.faikin_gabinet_lifetime_heating_energy"),
+        "faikin_gabinet_lifetime_heating_energy": ("sensor.faikin_gabinet_lifetime_cooling_energy", "sensor.faikin_gabinet_lifetime_heating_energy"),
+        "faikin_filip_lifetime_cooling_energy": ("sensor.faikin_filip_lifetime_cooling_energy", "sensor.faikin_filip_lifetime_heating_energy"),
+        "faikin_filip_lifetime_heating_energy": ("sensor.faikin_filip_lifetime_cooling_energy", "sensor.faikin_filip_lifetime_heating_energy"),
+        "faikin_maciek_lifetime_cooling_energy": ("sensor.faikin_maciek_lifetime_cooling_energy", "sensor.faikin_maciek_lifetime_heating_energy"),
+        "faikin_maciek_lifetime_heating_energy": ("sensor.faikin_maciek_lifetime_cooling_energy", "sensor.faikin_maciek_lifetime_heating_energy"),
+        "faikin_salon_lifetime_cooling_energy": ("sensor.faikin_salon_lifetime_cooling_energy", "sensor.faikin_salon_lifetime_heating_energy"),
+        "faikin_salon_lifetime_heating_energy": ("sensor.faikin_salon_lifetime_cooling_energy", "sensor.faikin_salon_lifetime_heating_energy"),
+        "faikin_sypialnia_lifetime_cooling_energy": ("sensor.faikin_sypialnia_lifetime_cooling_energy", "sensor.faikin_sypialnia_lifetime_heating_energy"),
+        "faikin_sypialnia_lifetime_heating_energy": ("sensor.faikin_sypialnia_lifetime_cooling_energy", "sensor.faikin_sypialnia_lifetime_heating_energy")
+      } %}
+      {% if obj in faikin_pairs %}
+        {% set c_ent, h_ent = faikin_pairs[obj] %}
+        {{ has_value(c_ent) and has_value(h_ent)
+           and (states(c_ent) | is_number) and (states(h_ent) | is_number)
+           and ((states(c_ent) | float) + (states(h_ent) | float)) > 0
+           and (not (trigger.from_state.state | is_number) or (trigger.to_state.state | float) >= (trigger.from_state.state | float)) }}
+      {% elif obj.endswith("_energy") or obj.endswith("_energia") %}
+        {{ (trigger.to_state.state | is_number)
+           and (trigger.to_state.state | float) > 0
+           and (not (trigger.from_state.state | is_number) or (trigger.to_state.state | float) >= (trigger.from_state.state | float)) }}
+      {% else %}
+        true
+      {% endif %}
+    {% endif %}
 action:
 - service: rest_command.update_loxone
   data:
     parameter: >-
-        {{ trigger.entity_id.split('.')[1]  }}/{% if trigger.to_state.state ==
-        "off" %}0{% elif trigger.to_state.state == "on" %}1{% else %}{{
-        trigger.to_state.state }}{% endif %}
+      {% set obj = trigger.entity_id.split(".")[1] %}
+      {% if obj == "shellyplug_db625f_power" %}
+        {{ obj }}/{{ (trigger.to_state.state | float(0) / 1000) | round(4) }}
+      {% elif obj in ["faikin_gabinet_lifetime_cooling_energy", "faikin_gabinet_lifetime_heating_energy", "f0f5bd74bba8_lifetime_energy"] %}
+        f0f5bd74bba8_lifetime_energy/{{ (states("sensor.faikin_gabinet_lifetime_cooling_energy") | float(0) + states("sensor.faikin_gabinet_lifetime_heating_energy") | float(0)) | round(2) }}
+      {% elif obj in ["faikin_filip_lifetime_cooling_energy", "faikin_filip_lifetime_heating_energy", "faikin_filip_lifetime_energy"] %}
+        faikin_filip_lifetime_energy/{{ (states("sensor.faikin_filip_lifetime_cooling_energy") | float(0) + states("sensor.faikin_filip_lifetime_heating_energy") | float(0)) | round(2) }}
+      {% elif obj in ["faikin_maciek_lifetime_cooling_energy", "faikin_maciek_lifetime_heating_energy", "faikin_maciek_lifetime_energy"] %}
+        faikin_maciek_lifetime_energy/{{ (states("sensor.faikin_maciek_lifetime_cooling_energy") | float(0) + states("sensor.faikin_maciek_lifetime_heating_energy") | float(0)) | round(2) }}
+      {% elif obj in ["faikin_salon_lifetime_cooling_energy", "faikin_salon_lifetime_heating_energy", "faikin_salon_lifetime_energy"] %}
+        faikin_salon_lifetime_energy/{{ (states("sensor.faikin_salon_lifetime_cooling_energy") | float(0) + states("sensor.faikin_salon_lifetime_heating_energy") | float(0)) | round(2) }}
+      {% elif obj in ["faikin_sypialnia_lifetime_cooling_energy", "faikin_sypialnia_lifetime_heating_energy", "faikin_sypialnia_lifetime_energy"] %}
+        faikin_sypialnia_lifetime_energy/{{ (states("sensor.faikin_sypialnia_lifetime_cooling_energy") | float(0) + states("sensor.faikin_sypialnia_lifetime_heating_energy") | float(0)) | round(2) }}
+      {% elif trigger.to_state.state == "off" %}
+        {{ obj }}/0
+      {% elif trigger.to_state.state == "on" %}
+        {{ obj }}/1
+      {% else %}
+        {{ obj }}/{{ trigger.to_state.state }}
+      {% endif %}
 mode: parallel
+max: 50
