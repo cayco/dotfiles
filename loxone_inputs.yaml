@@ -49,9 +49,10 @@ condition:
            and ((states(c_ent) | float) + (states(h_ent) | float)) > 0
            and (not (trigger.from_state.state | is_number) or (trigger.to_state.state | float) >= (trigger.from_state.state | float)) }}
       {% elif obj.endswith("_energy") or obj.endswith("_energia") %}
-        {{ (trigger.to_state.state | is_number)
+        {{ (trigger.from_state.state | is_number)
+           and (trigger.to_state.state | is_number)
            and (trigger.to_state.state | float) > 0
-           and (not (trigger.from_state.state | is_number) or (trigger.to_state.state | float) >= (trigger.from_state.state | float)) }}
+           and (trigger.to_state.state | float) >= (trigger.from_state.state | float) }}
       {% else %}
         true
       {% endif %}
