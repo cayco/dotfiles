@@ -31,23 +31,26 @@ condition:
     {% else %}
       {% set obj = trigger.entity_id.split(".")[1] %}
       {% set faikin_pairs = {
-        "faikin_gabinet_lifetime_cooling_energy": ("sensor.faikin_gabinet_lifetime_cooling_energy", "sensor.faikin_gabinet_lifetime_heating_energy"),
-        "faikin_gabinet_lifetime_heating_energy": ("sensor.faikin_gabinet_lifetime_cooling_energy", "sensor.faikin_gabinet_lifetime_heating_energy"),
-        "faikin_filip_lifetime_cooling_energy": ("sensor.faikin_filip_lifetime_cooling_energy", "sensor.faikin_filip_lifetime_heating_energy"),
-        "faikin_filip_lifetime_heating_energy": ("sensor.faikin_filip_lifetime_cooling_energy", "sensor.faikin_filip_lifetime_heating_energy"),
-        "faikin_maciek_lifetime_cooling_energy": ("sensor.faikin_maciek_lifetime_cooling_energy", "sensor.faikin_maciek_lifetime_heating_energy"),
-        "faikin_maciek_lifetime_heating_energy": ("sensor.faikin_maciek_lifetime_cooling_energy", "sensor.faikin_maciek_lifetime_heating_energy"),
-        "faikin_salon_lifetime_cooling_energy": ("sensor.faikin_salon_lifetime_cooling_energy", "sensor.faikin_salon_lifetime_heating_energy"),
-        "faikin_salon_lifetime_heating_energy": ("sensor.faikin_salon_lifetime_cooling_energy", "sensor.faikin_salon_lifetime_heating_energy"),
-        "faikin_sypialnia_lifetime_cooling_energy": ("sensor.faikin_sypialnia_lifetime_cooling_energy", "sensor.faikin_sypialnia_lifetime_heating_energy"),
-        "faikin_sypialnia_lifetime_heating_energy": ("sensor.faikin_sypialnia_lifetime_cooling_energy", "sensor.faikin_sypialnia_lifetime_heating_energy")
+        "faikin_gabinet_lifetime_cooling_energy": ("sensor.faikin_gabinet_lifetime_cooling_energy", "sensor.faikin_gabinet_lifetime_heating_energy", "sensor.klima_gabinet_total"),
+        "faikin_gabinet_lifetime_heating_energy": ("sensor.faikin_gabinet_lifetime_cooling_energy", "sensor.faikin_gabinet_lifetime_heating_energy", "sensor.klima_gabinet_total"),
+        "faikin_filip_lifetime_cooling_energy": ("sensor.faikin_filip_lifetime_cooling_energy", "sensor.faikin_filip_lifetime_heating_energy", "sensor.klima_filip_total"),
+        "faikin_filip_lifetime_heating_energy": ("sensor.faikin_filip_lifetime_cooling_energy", "sensor.faikin_filip_lifetime_heating_energy", "sensor.klima_filip_total"),
+        "faikin_maciek_lifetime_cooling_energy": ("sensor.faikin_maciek_lifetime_cooling_energy", "sensor.faikin_maciek_lifetime_heating_energy", "sensor.klima_maciek_total"),
+        "faikin_maciek_lifetime_heating_energy": ("sensor.faikin_maciek_lifetime_cooling_energy", "sensor.faikin_maciek_lifetime_heating_energy", "sensor.klima_maciek_total"),
+        "faikin_salon_lifetime_cooling_energy": ("sensor.faikin_salon_lifetime_cooling_energy", "sensor.faikin_salon_lifetime_heating_energy", "sensor.klima_salon_total"),
+        "faikin_salon_lifetime_heating_energy": ("sensor.faikin_salon_lifetime_cooling_energy", "sensor.faikin_salon_lifetime_heating_energy", "sensor.klima_salon_total"),
+        "faikin_sypialnia_lifetime_cooling_energy": ("sensor.faikin_sypialnia_lifetime_cooling_energy", "sensor.faikin_sypialnia_lifetime_heating_energy", "sensor.klima_sypialnia_total"),
+        "faikin_sypialnia_lifetime_heating_energy": ("sensor.faikin_sypialnia_lifetime_cooling_energy", "sensor.faikin_sypialnia_lifetime_heating_energy", "sensor.klima_sypialnia_total")
       } %}
       {% if obj in faikin_pairs %}
-        {% set c_ent, h_ent = faikin_pairs[obj] %}
-        {{ has_value(c_ent) and has_value(h_ent)
-           and (states(c_ent) | is_number) and (states(h_ent) | is_number)
-           and ((states(c_ent) | float) + (states(h_ent) | float)) > 0
-           and (not (trigger.from_state.state | is_number) or (trigger.to_state.state | float) >= (trigger.from_state.state | float)) }}
+        {% set c_ent, h_ent, lox_ent = faikin_pairs[obj] %}
+        {% set new_sum = ((states(c_ent) | float(0)) + (states(h_ent) | float(0))) | round(2) %}
+        {{ has_value(c_ent) and has_value(h_ent) and has_value(lox_ent)
+           and (states(c_ent) | is_number) and (states(h_ent) | is_number) and (states(lox_ent) | is_number)
+           and (trigger.from_state.state | is_number) and (trigger.to_state.state | is_number)
+           and (trigger.to_state.state | float) >= (trigger.from_state.state | float)
+           and new_sum > 0
+           and new_sum >= (states(lox_ent) | float | round(2)) }}
       {% elif obj.endswith("_energy") or obj.endswith("_energia") %}
         {{ (trigger.from_state.state | is_number)
            and (trigger.to_state.state | is_number)
